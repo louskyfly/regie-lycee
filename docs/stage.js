@@ -129,12 +129,13 @@ const VIEW = {
   synchro(v) {
     const period = Number(v.period) || 4000;
     const t0 = Number(v.t0) || 0;
+    const n = v.count || 0;
 
     stage.innerHTML =
       `<div class="synchro">` +
         `<div class="beat" id="beat">1</div>` +
         `<h2>Banc d'essai</h2>` +
-        `<p>${v.count || 0} téléphones · ${(period / 1000).toFixed(1)} s</p>` +
+        `<p>${n} téléphone${n > 1 ? 's' : ''} · ${(period / 1000).toFixed(1)} s</p>` +
       `</div>`;
 
     const el = stage.querySelector('#beat');
