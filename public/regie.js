@@ -1,4 +1,5 @@
-import { link, esc } from './app.js';
+import { link } from './net.js';
+import { esc } from './app.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -15,19 +16,36 @@ const conn = link({
   onOpen() { document.body.style.opacity = '1'; },
 }).start();
 
-fetch('/api/info')
-  .then((r) => r.json())
-  .then((i) => {
-    $('#url').textContent = (i.joinUrl || '').replace(/^https?:\/\//, '');
-    $('#room').textContent = i.room;
-    $('#room2').textContent = i.room;
-  })
-  .catch(() => {});
+boot();
+
+async function boot() {
+  let joinUrl = new URL('join.html', location.href).href;
+  let room = '';
+  try {
+    const r = await fetch('api/info', { cache: 'no-store' });
+    if (!r.ok) throw new Error('pas de serveur');
+    const info = await r.json();
+    joinUrl = info.joinUrl || joinUrl;
+    room = info.room || '';
+  } catch { /* mode statique : pas de salle, pas de serveur */ }
+
+  $('#url').textContent = joinUrl.replace(/^https?:\/\//, '');
+  $('#qr').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(globalThis.RegieQR.svgFor(joinUrl));
+
+  if (room) {
+    $('#room').textContent = room;
+    $('#room2').textContent = room;
+  } else {
+    $('#roomWrap').hidden = true;
+    $('#room2').parentElement.hidden = true;
+  }
+}
 
 /* ------------------------------------------------------------------ état */
 
 function onState(s) {
   $('#count').textContent = s.count || 0;
+  $('#countUnit').textContent = (s.count || 0) > 1 ? 'téléphones' : 'téléphone';
   document.title = `Régie — ${s.sceneTitle || ''}`;
 
   const scenesKey = JSON.stringify(s.scenes || []);

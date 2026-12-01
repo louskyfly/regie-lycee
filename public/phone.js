@@ -1,4 +1,5 @@
-import { clock, syncClock, link, api, goFullscreen, keepAwake, vibrate, esc } from './app.js';
+import { clock, syncClock, api, goFullscreen, keepAwake, vibrate, esc } from './app.js';
+import { link } from './net.js';
 
 const $ = (s) => document.querySelector(s);
 const gate = $('#gate');
@@ -21,9 +22,9 @@ let lastKey = '';
 
 nameInput.value = store.name;
 
-api('/api/info')
+api('api/info')
   .then((info) => { $('#room').textContent = info.room; })
-  .catch(() => { $('#room').textContent = '—'; });
+  .catch(() => { $('#title').textContent = 'Rejoins la régie'; });
 
 goBtn.addEventListener('click', enter);
 nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') enter(); });

@@ -1,7 +1,10 @@
-import { clock, syncClock, link, esc, goFullscreen } from './app.js';
+import { mode, Hub, link, BROKERS } from './net.js';
+import { Bus } from './bus.js';
+import { clock, esc, goFullscreen } from './app.js';
 
 const stage = document.querySelector('#stage');
 const badge = document.querySelector('#badge');
+const badgeQr = document.querySelector('#badgeQr');
 const badgeUrl = document.querySelector('#badgeUrl');
 const badgeCount = document.querySelector('#badgeCount');
 const dot = document.querySelector('#dot');
@@ -9,39 +12,67 @@ const dot = document.querySelector('#dot');
 let cleanup = null;
 let lastKey = '';
 let joinUrl = '';
+let where = 'http';
 
-syncClock();
+function qr(text) {
+  try {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(globalThis.RegieQR.svgFor(text));
+  } catch {
+    return '';
+  }
+}
 
-const conn = link({
-  kind: 'stage',
-  name: 'écran',
-  onState,
-  onDown() { dot.classList.add('down'); },
-  onOpen() { dot.classList.remove('down'); },
-  onJoin() { dot.classList.remove('down'); },
-}).start();
+async function boot() {
+  where = await mode();
 
-fetch('/api/info')
-  .then((r) => r.json())
-  .then((i) => {
-    joinUrl = i.joinUrl || '';
-    badgeUrl.textContent = joinUrl.replace(/^https?:\/\//, '');
-  })
-  .catch(() => {});
+  if (where === 'static') {
+    joinUrl = new URL('join.html', location.href).href;
+    const bus = new Bus(BROKERS[0], {
+      onOpen: () => dot.classList.remove('down'),
+      onClose: () => dot.classList.add('down'),
+    });
+    // L'écran géant est le chef d'orchestre : c'est lui qui garde la salle.
+    new Hub(bus, { onUpdate: onState, joinUrl });
+    dot.classList.remove('down');
+  } else {
+    const info = await fetch('api/info').then((r) => r.json()).catch(() => ({}));
+    joinUrl = info.joinUrl || '';
+    if (info.room) {
+      document.querySelector('#dot').title = info.room;
+    }
+    link({
+      kind: 'stage',
+      name: 'écran',
+      onState,
+      onDown: () => dot.classList.add('down'),
+      onOpen: () => dot.classList.remove('down'),
+      onJoin: () => dot.classList.remove('down'),
+    }).start();
+  }
+
+  badgeUrl.textContent = joinUrl.replace(/^https?:\/\//, '');
+  badgeQr.src = qr(joinUrl);
+  // Écran d'attente, remplacé dès le premier état reçu.
+  if (!lastKey) { lastKey = 'idle'; render({ type: 'idle', count: 0 }); }
+}
+
+boot();
 
 /* ------------------------------------------------------------------ rendu */
 
 function onState(s) {
-  const v = s.view || { type: 'idle' };
-  const count = s.count || 0;
+  const v = (s && s.view) || { type: 'idle' };
+  const count = (s && s.count) || 0;
 
   badgeCount.textContent = `${count} téléphone${count > 1 ? 's' : ''}`;
   badge.hidden = v.type === 'idle' || count >= 3;
-  document.title = s.sceneTitle ? `Régie — ${s.sceneTitle}` : 'Régie';
+  document.title = s && s.sceneTitle ? `Régie — ${s.sceneTitle}` : 'Régie';
 
-  const key = JSON.stringify(v);
+  const key = JSON.stringify(v) + '|' + count;
   if (key === lastKey) return;
   lastKey = key;
+
+  if (v.type === 'idle') v.count = count;
   render(v);
 }
 
@@ -56,12 +87,13 @@ function render(v) {
 
 const VIEW = {
   idle(v) {
+    const n = v.count || 0;
     stage.innerHTML =
       `<div class="idle">` +
-        `<img class="qr" src="/qr.svg" alt="">` +
+        `<img class="qr" src="${qr(joinUrl)}" alt="">` +
         `<h2>Rejoins la salle</h2>` +
-        `<div class="url">${esc(joinUrl.replace(/^https?:\/\//, '') || '···')}</div>` +
-        `<div class="count">${v.count || 0} téléphone${(v.count || 0) > 1 ? 's' : ''} connecté${(v.count || 0) > 1 ? 's' : ''}</div>` +
+        `<div class="url">${esc(joinUrl.replace(/^https?:\/\//, ''))}</div>` +
+        `<div class="count">${n} téléphone${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''}</div>` +
       `</div>`;
   },
 
@@ -70,10 +102,9 @@ const VIEW = {
     if (!v.count) return VIEW.idle({ count: 0 });
 
     const cols = Math.max(1, Math.ceil(Math.sqrt(count * 1.7)));
-    const total = count;
 
     stage.innerHTML = `<div class="wall" style="--cols:${cols}">` +
-      Array.from({ length: total }, () => '<div class="tile"></div>').join('') +
+      Array.from({ length: count }, () => '<div class="tile"></div>').join('') +
       `</div>`;
 
     const tiles = [...stage.querySelectorAll('.tile')];

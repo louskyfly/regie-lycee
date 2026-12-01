@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#11141c">
 <title>Régie — console</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body class="regie">
 
 <header>
-  <div class="brand"><b>Régie</b> · salle <span id="room">…</span></div>
-  <div class="stat"><b id="count">0</b> téléphones</div>
-  <a id="stageLink" href="/" target="_blank" rel="noopener">Écran géant ↗</a>
+  <div class="brand"><b>Régie</b><span id="roomWrap"> · salle <span id="room">···</span></span></div>
+  <div class="stat"><b id="count">0</b> <span id="countUnit">téléphones</span></div>
+  <a id="stageLink" href="index.html" target="_blank" rel="noopener">Écran géant ↗</a>
 </header>
 
 <main>
@@ -30,7 +30,7 @@
     <div class="card">
       <h3>Rejoindre</h3>
       <div class="qr-box">
-        <img id="qr" src="/qr.svg" alt="QR code">
+        <img id="qr" alt="QR code">
         <div>
           <div class="url" id="url">···</div>
           <div class="url" style="margin-top:.4rem">Salle <b id="room2">···</b></div>
@@ -47,6 +47,7 @@
   </section>
 </main>
 
-<script type="module" src="/regie.js"></script>
+<script src="lib/qr.js"></script>
+<script type="module" src="regie.js"></script>
 </body>
 </html>

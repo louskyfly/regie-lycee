@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const QR = require('./lib/qr');
+const QR = require('./public/lib/qr');
 
 const ROOT = __dirname;
 const PUB = path.join(ROOT, 'public');
@@ -69,7 +69,7 @@ const ROLES = [
   { id: 'singer', label: 'Chanteur' },
 ];
 
-const scenesDir = path.join(ROOT, 'scenes');
+const scenesDir = path.join(PUB, 'scenes');
 for (const file of fs.readdirSync(scenesDir)) {
   if (!file.endsWith('.js')) continue;
   try {
@@ -328,8 +328,8 @@ function serveFile(res, file, code = 200) {
 }
 
 const PAGES = {
-  '/': 'stage.html',
-  '/stage': 'stage.html',
+  '/': 'index.html',
+  '/stage': 'index.html',
   '/j': 'join.html',
   '/join': 'join.html',
   '/regie': 'regie.html',

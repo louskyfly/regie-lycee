@@ -1,74 +1,77 @@
 # La régie — 30 téléphones + un écran géant
 
-Un petit serveur qui tourne sur un portable. Les élèves scannent un QR code, leurs
-téléphones deviennent pixels, lampes, manettes, buzzers. Le vidéoprojecteur affiche la
-scène — et la console du prof pilote tout en direct.
+**Le site : https://louskyfly.github.io/regie-lycee/**
 
-**Zéro dépendance, zéro compte, zéro internet.** `node server.js` et c'est parti.
+Ouvrez cette adresse sur l'ordinateur branché au vidéoprojecteur : c'est l'écran géant,
+et c'est lui qui tient la salle. Les élèves scannent le QR code affiché, leurs téléphones
+deviennent pixels, lampes, manettes. La console permet de piloter en direct.
 
-[![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/louskyfly/regie-lycee?quickstart=1)
+Aucune installation, aucun compte, aucun serveur : tout le monde passe par un relais
+public et l'écran géant fait office de chef d'orchestre.
 
 ```
-node server.js
+écran géant  ──relais public (MQTT)──  téléphones
+   (le hub)                              (30 navigateurs)
 ```
 
-ou double-clic sur `start.bat`.
+## Les trois pages
 
-Le terminal affiche alors trois adresses :
-
-| | |
+| Adresse | Qui l'ouvre |
 |---|---|
-| **Écran géant** | `http://<ip>:8080/` — à ouvrir sur le portable branché au vidéoprojecteur (F11 pour le plein écran) |
-| **Téléphones** | `http://<ip>:8080/j` — c'est ce que contient le QR code |
-| **Régie** | `http://<ip>:8080/regie?t=<jeton>` — la console de pilotage, jeton affiché au démarrage |
+| `/` | l'ordinateur du vidéoprojecteur — l'écran géant, et le hub |
+| `/join.html` | les téléphones (c'est ce que contient le QR code) |
+| `/regie.html` | la console de pilotage, sur un deuxième écran ou un téléphone |
 
-> Le jeton n'est qu'un garde-fou : sur le réseau, personne ne peut tomber sur la console
-> par hasard. Depuis la machine elle-même, `/regie` s'ouvre sans jeton.
+**L'écran géant doit être ouvert avant les téléphones** : c'est lui qui garde la salle.
+Si personne ne l'a ouvert, les téléphones affichent « en attente ».
 
-## Fabriquer un QR code
+## Ce qu'il règle déjà
 
-L'écran géant et la console l'affichent déjà. Pour l'imprimer ou le coller sur une porte :
-
-```
-http://<ip>:8080/qr.svg?u=http://<ip>:8080/j
-```
-
-## Le Wi-Fi, le seul point à préparer
-
-Le réseau du lycée isole très souvent les appareils entre eux (et filtre le port 8080).
-Le plus simple, et de loin :
-
-- un **routeur dédié** (~30 €), 5 GHz, **sans internet**, sur lequel le portable est branché en Ethernet ;
-- les téléphones rejoignent ce Wi-Fi, le QR code fait le reste ;
-- rien ne sort de la salle.
-
-Une trentaine d'appareils sur un point d'accès, c'est tranquille. Évite juste de les
-laisser en 2,4 GHz tous ensemble.
+- **L'horloge partagée.** Chaque téléphone mesure son décalage avec l'écran géant.
+  Tout ce qui doit être synchrone s'appuie dessus : on envoie une heure et des paramètres,
+  chaque téléphone calcule sa propre image. On n'envoie jamais 30 flux vidéo — c'est ce
+  qui rend un mur de pixels possible.
+- **La reconnexion.** Wi-Fi qui hoquette, téléphone verrouillé : il se réinscrit tout seul.
+- **Le plein écran et le verrouillage d'écran** dès qu'on appuie sur « Entrer ».
+- **Les rôles et les places.** Chaque téléphone a un rôle et un numéro (`slot`),
+  réattribuables depuis la console, avec un bouton « repérer » qui le fait clignoter.
+- **Le QR code**, généré dans le navigateur (encodeur QR maison, sans dépendance).
 
 ## Les scènes livrées
 
-| Scène | Ce que ça fait | Rôle par défaut |
+| Scène | Ce que ça fait | Rôle |
 |---|---|---|
 | **Banc d'essai** | tous les téléphones flashent au même instant ; le rond de l'écran géant bat avec eux. Sert à vérifier la synchro avant une séance. | Lampe |
-| **Lumière** | les téléphones sont des sources de couleur pilotées en direct (couleur fixe, arc-en-ciel, flash). C'est la couche visuelle réutilisable pour un spectacle. | Lampe |
-| **Buzzer** | le premier qui appuie gagne ; son nom s'affiche en grand. C'est la preuve que les téléphones parlent à la régie. | Joueur |
+| **Lumière** | les téléphones sont des sources de couleur pilotées en direct (couleur fixe, arc-en-ciel, flash). | Lampe |
+| **Buzzer** | le premier qui appuie gagne ; son nom s'affiche en grand. | Joueur |
 
 ## Écrire une scène
 
-Un fichier dans `scenes/`, rien d'autre à déclarer.
+Un fichier dans `public/scenes/`, puis deux lignes dans `index.html` et dans `join.html` :
+
+```html
+<script src="scenes/ma-scene.js"></script>
+```
+
+Le fichier s'écrit avec une enveloppe qui le rend lisible des deux côtés (navigateur et Node) :
 
 ```js
-module.exports = {
+(function (root, factory) {
+  const scene = factory();
+  if (typeof module === 'object' && module.exports) module.exports = scene;
+  else (root.RegieScenes = root.RegieScenes || []).push(scene);
+})(globalThis, () => ({
+
   id: 'ma-scene',
   title: 'Ma scène',
   order: 10,
   defaultRole: 'player',        // rôle donné aux téléphones qui arrivent
 
-  onEnter(ctx) {                // au lancement de la scène
+  onEnter(ctx) {                // au lancement : tout l'état vit ici
     this.state = { question: 'Prêt ?' };
   },
 
-  view(c) {                     // ce qu'affiche UN téléphone
+  view(c) {                     // ce qu'affiche UN téléphone (calculé sur le téléphone)
     return { type: 'pad', title: 'Ma scène', text: this.state.question,
              buttons: [{ id: 'go', label: 'GO', tone: 'hot' }], big: true };
   },
@@ -89,100 +92,56 @@ module.exports = {
   },
 
   cmd(id, value, ctx) {         // un réglage a bougé
-    if (id === 'reset') { this.state = { question: 'Prêt ?' }; ctx.push(); }
+    if (id === 'reset') this.state = { question: 'Prêt ?' };
+    ctx.push();
   },
-};
+
+}));
 ```
 
-Les vues de téléphone disponibles : `idle`, `text`, `color` (plein écran), `flow`
-(animation pilotée par l'horloge partagée), `pad` (boutons), `result` (grand chiffre).
-Côté écran géant : `idle` (QR code), `wall` (mosaïque), `synchro`, `buzzer`, `text`.
-Pour en ajouter une : un renderer dans `public/phone.js` ou `public/stage.js`.
+Vues de téléphone : `idle`, `text`, `color`, `flow` (animation pilotée par l'horloge),
+`pad`, `result`. Côté écran géant : `idle`, `wall`, `synchro`, `buzzer`, `text`.
+Réglages : `range`, `text`, `colors`, `button`.
 
-Réglages (`controls`) : `range`, `text`, `colors`, `button`.
+## Le mode serveur (hors ligne)
 
-## Ce que le socle règle déjà
+Le site en ligne dépend d'internet (le relais public). Pour une salle sans réseau, le
+dépôt contient aussi un petit serveur Node, sans aucune dépendance :
 
-- **L'horloge partagée.** Chaque client mesure son décalage avec le serveur (NTP du pauvre,
-  on garde l'aller-retour le plus court). Tout ce qui doit être synchrone s'appuie dessus :
-  l'écran envoie une heure et des paramètres, chaque téléphone calcule sa propre image.
-  On n'envoie jamais 30 flux vidéo — c'est ce qui rend le mur de pixels possible.
-- **La reconnexion.** Wi-Fi qui hoquette, téléphone verrouillé, serveur relancé : le
-  téléphone se réinscrit tout seul et retrouve son rôle et son numéro.
-- **Le plein écran et le verrouillage d'écran** côté téléphone, dès qu'on appuie sur « Entrer ».
-- **Les rôles et les places.** Chaque téléphone a un rôle et un numéro (`slot`), réattribuables
-  depuis la console, avec un bouton « repérer » qui le fait clignoter.
-- **Le temps réel** en Server-Sent Events + POST : une connexion par téléphone, aucun port
-  exotique, ça traverse n'importe quel proxy.
+```
+node server.js      (ou start.bat sous Windows)
+```
 
-## Obtenir un lien
+Il affiche trois adresses (`http://<ip>:8080`, `/j`, `/regie?t=…`) et sert exactement les
+mêmes pages, mais en local : le serveur remplace le relais, la latence tombe à quelques
+millisecondes et rien ne sort de la salle. Le mode est deviné tout seul — si `/api/info`
+répond, les pages utilisent le serveur ; sinon, le relais.
 
-Trois façons, selon l'usage.
-
-### 1. En local — le mode de la soirée
-
-`start.bat`, et le terminal affiche l'adresse du réseau (`http://192.168.x.x:8080`).
-Les 30 téléphones restent sur le Wi-Fi de la salle : pas d'internet, quelques
-millisecondes de latence, rien qui dépende du lycée. C'est le mode à utiliser le jour J.
-
-### 2. GitHub Codespaces — un lien public en un clic
-
-[![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/louskyfly/regie-lycee?quickstart=1)
-
-Une machine démarre dans le cloud, le serveur se lance tout seul, GitHub ouvre le port
-8080 en **public**. Le lien ressemble à `https://xxxxx-8080.app.github.dev` et fonctionne
-depuis n'importe quel téléphone, même en 4G. Compte une trentaine de secondes au démarrage.
-Le quota gratuit couvre largement une démonstration.
-
-### 3. Render — une URL fixe
-
-1. [render.com](https://render.com) → **New** → **Blueprint**
-2. choisir le dépôt `regie-lycee`
-3. **Deploy**
-
-`render.yaml` fait le reste. Le plan gratuit s'endort après 15 minutes sans visite.
-
-### Pourquoi pas GitHub Pages
-
-Ce n'est pas un site statique : c'est un serveur (état partagé, flux temps réel vers
-30 téléphones). Pages ne sait servir que des fichiers, il ne peut pas garder un processus
-vivant. Le dépôt contient le code ; l'adresse publique vient de Codespaces ou de Render.
-
-Quel que soit l'hébergeur, l'adresse du QR code est déduite de la requête (`Host`),
-donc elle est toujours juste — en local comme derrière un proxy.
+C'est le mode à préférer le jour d'une soirée : un routeur dédié sans internet, 5 GHz,
+le portable branché en Ethernet, et les 30 téléphones dessus.
 
 ## Limites connues
 
-- La **luminosité** ne se pilote pas depuis une page web : prévois un réglage manuel, ou un
-  diffuseur (calque, plexi dépoli) devant les écrans pour souder le mur de pixels.
-- Les **capteurs de mouvement et le micro** exigent HTTPS sur iPhone (`getUserMedia`,
-  `DeviceMotion`). En HTTP simple sur l'IP locale, ils ne s'ouvriront pas. Deux options :
-  tout construire sur le toucher (ce que fait déjà le socle), ou passer le serveur en HTTPS
-  avec un certificat local (`mkcert`) — mais alors bonjour les écrans d'avertissement sur
-  30 téléphones.
-- La **batterie** : plein écran + Wi-Fi, compte 2 h. Une multiprise de 6 prises et trois
-  câbles par tablée suffisent souvent.
+- Le mode en ligne passe par un courtier MQTT public : environ 100 ms de latence, et si
+  le relais tombe, tout s'arrête. Pour un score au centième de seconde, utilisez le mode
+  serveur.
+- La **luminosité** ne se pilote pas depuis une page web : un diffuseur (calque, plexi
+  dépoli) devant les écrans soude le mur de pixels.
+- Les **capteurs de mouvement et le micro** exigent HTTPS sur iPhone. Le site en ligne est
+  en HTTPS, donc ils y fonctionnent ; en local sur `http://<ip>`, non.
+- La **batterie** : plein écran + Wi-Fi, comptez 2 h.
 
 ## Et ensuite — la piste « instrument »
 
 Le téléphone n'est pas un écran de plus. Il ne montre aucune information : il **éclaire** et
-il **sonne**. Et il n'est pas dans les mains de celui qui performe, mais dans celles du
-public. L'écran géant reste le seul écran de la salle — c'est ce qui évite de couper
-l'attention en deux.
+il **sonne**, et il est dans les mains du public, pas dans celles de celui qui performe.
 
-**Just Dance : la salle joue la lumière et le tempo.** Les danseurs font face à l'écran
-comme d'habitude. Chaque téléphone du public est une source de couleur qui flashe sur le
-temps, et joue une percussion : la salle devient la section rythmique. Le public tape le
-tempo sur l'écran du téléphone (un seul bouton, rien à lire), et le score du danseur est
-multiplié par l'énergie de la salle. Si la salle lâche le tempo, le danseur perd des points :
-la dépendance marche dans les deux sens. À la fin, chacun lève son téléphone, un tap = un
-vote, la salle devient une barre de couleur géante sur l'écran.
+**Just Dance : la salle joue la lumière et le tempo.** Les danseurs font face à l'écran.
+Chaque téléphone flashe sur le temps ; le public tape le tempo (un seul bouton, rien à
+lire) et le score du danseur est multiplié par l'énergie de la salle. À la fin, un tap =
+un vote : les 30 téléphones s'allument en or et l'écran se remplit comme un thermomètre.
 
-**Karaoké : la salle est le chœur.** Le chanteur a le micro et l'écran. Les téléphones sont
-les chœurs : chacun s'allume quand c'est son tour et joue sa note (le « ooh », l'harmonie,
-la réponse du camp d'en face). Réparti dans la salle, le chœur devient une vague. La
-participation du public gonfle le score du chanteur ; une salle silencieuse le laisse seul.
-L'applaudimètre, lui, tient à un seul micro sur le portable.
-
-Les deux reposent sur ce que le socle sait déjà faire : l'horloge partagée pour le tempo,
-et le broadcast pour allumer 30 téléphones au même instant.
+**Karaoké : la salle est le chœur.** Le chanteur a le micro et l'écran ; les téléphones sont
+les pupitres lumineux d'une chorale — chacun s'allume quand c'est son tour, deux camps se
+répondent, la lumière traverse la salle. Le score du chanteur est gonflé par la
+participation. L'applaudimètre tient à un seul micro sur le portable.

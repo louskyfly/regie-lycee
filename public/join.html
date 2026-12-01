@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07090d">
 <title>Régie — téléphone</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body class="phone">
 
 <section id="gate" class="gate">
   <div class="gate-inner">
     <div class="brand">Régie</div>
-    <h1>Salle <span id="room">…</span></h1>
+    <h1 id="title">Salle <span id="room">···</span></h1>
     <label for="name">Ton prénom</label>
     <input id="name" maxlength="22" autocomplete="given-name" placeholder="Camille" enterkeyhint="go">
     <button id="go" class="go">Entrer</button>
@@ -22,6 +22,9 @@
 
 <main id="view" class="view" hidden></main>
 
-<script type="module" src="/phone.js"></script>
+<script src="scenes/synchro.js"></script>
+<script src="scenes/lampe.js"></script>
+<script src="scenes/buzzer.js"></script>
+<script type="module" src="phone.js"></script>
 </body>
 </html>

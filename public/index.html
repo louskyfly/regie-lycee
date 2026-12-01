@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#000000">
 <title>Régie — écran géant</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body class="stage-body">
 
@@ -13,13 +13,17 @@
 <div id="dot" class="link-state"></div>
 
 <aside id="badge" class="badge" hidden>
-  <img src="/qr.svg" alt="QR code pour rejoindre">
+  <img id="badgeQr" alt="QR code pour rejoindre">
   <div>
     <div id="badgeUrl"></div>
     <div id="badgeCount"></div>
   </div>
 </aside>
 
-<script type="module" src="/stage.js"></script>
+<script src="lib/qr.js"></script>
+<script src="scenes/synchro.js"></script>
+<script src="scenes/lampe.js"></script>
+<script src="scenes/buzzer.js"></script>
+<script type="module" src="stage.js"></script>
 </body>
 </html>
