@@ -113,6 +113,25 @@ Réglages (`controls`) : `range`, `text`, `colors`, `button`.
 - **Le temps réel** en Server-Sent Events + POST : une connexion par téléphone, aucun port
   exotique, ça traverse n'importe quel proxy.
 
+## Mettre en ligne (facultatif)
+
+Ce n'est pas un site statique : c'est un petit serveur (état partagé, flux temps réel).
+**GitHub Pages ne peut donc pas l'héberger** — il faut un hébergeur qui laisse tourner un
+processus Node.
+
+Avec [Render](https://render.com), gratuit, trois clics :
+
+1. **New** → **Blueprint**
+2. choisir le dépôt `regie-lycee`
+3. **Deploy**
+
+`render.yaml` s'occupe du reste. L'adresse publique est détectée toute seule
+(`RENDER_EXTERNAL_URL`), donc le QR code pointe vers le bon domaine.
+
+Le plan gratuit s'endort après 15 minutes sans visite : parfait pour montrer le projet,
+à éviter le soir de la fête. Ce jour-là, le Wi-Fi local reste la bonne réponse — c'est
+même tout l'intérêt.
+
 ## Limites connues
 
 - La **luminosité** ne se pilote pas depuis une page web : prévois un réglage manuel, ou un

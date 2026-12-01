@@ -42,7 +42,9 @@ function lanIp() {
 }
 
 const IP = lanIp();
-const BASE = `http://${IP}:${PORT}`;
+// En local on donne l'adresse du réseau ; hébergé, on prend l'URL publique.
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+const BASE = PUBLIC_URL || `http://${IP}:${PORT}`;
 
 /* ------------------------------------------------------------------- état */
 
