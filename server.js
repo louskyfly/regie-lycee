@@ -46,6 +46,17 @@ const IP = lanIp();
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
 const BASE = PUBLIC_URL || `http://${IP}:${PORT}`;
 
+/**
+ * L'adresse vue par le client : derrière un proxy (Render, Codespaces),
+ * c'est l'en-tête Host qui dit la vérité, pas l'IP de la machine.
+ */
+function baseFor(req) {
+  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (!host) return BASE;
+  return `${proto}://${host}`;
+}
+
 /* ------------------------------------------------------------------- état */
 
 const clients = new Map(); // id -> client
@@ -336,10 +347,11 @@ const server = http.createServer((req, res) => {
 
   if (method === 'GET' && p === '/api/info') {
     const sc = room.scene;
+    const base = baseFor(req);
     return json(res, 200, {
       room: room.code,
-      url: BASE,
-      joinUrl: `${BASE}/j`,
+      url: base,
+      joinUrl: `${base}/j`,
       scene: sc && sc.id,
       scenes: sceneList.map((s) => ({ id: s.id, title: s.title })),
       count: onlinePhones().length,
@@ -347,7 +359,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (method === 'GET' && p === '/qr.svg') {
-    const text = url.searchParams.get('u') || `${BASE}/j`;
+    const text = url.searchParams.get('u') || `${baseFor(req)}/j`;
     try {
       const svg = QR.svg(QR.matrix(text));
       res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'max-age=300' });

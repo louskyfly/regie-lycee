@@ -1,0 +1,16 @@
+{
+  "name": "Régie — 30 téléphones",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "Régie",
+      "onAutoForward": "openBrowser",
+      "visibility": "public"
+    }
+  },
+  "postStartCommand": "pkill -f 'node server.js' >/dev/null 2>&1; nohup node server.js > /tmp/regie.log 2>&1 &",
+  "hostRequirements": {
+    "cpus": 2
+  }
+}

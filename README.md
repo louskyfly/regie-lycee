@@ -6,6 +6,8 @@ scène — et la console du prof pilote tout en direct.
 
 **Zéro dépendance, zéro compte, zéro internet.** `node server.js` et c'est parti.
 
+[![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/louskyfly/regie-lycee?quickstart=1)
+
 ```
 node server.js
 ```
@@ -113,24 +115,41 @@ Réglages (`controls`) : `range`, `text`, `colors`, `button`.
 - **Le temps réel** en Server-Sent Events + POST : une connexion par téléphone, aucun port
   exotique, ça traverse n'importe quel proxy.
 
-## Mettre en ligne (facultatif)
+## Obtenir un lien
 
-Ce n'est pas un site statique : c'est un petit serveur (état partagé, flux temps réel).
-**GitHub Pages ne peut donc pas l'héberger** — il faut un hébergeur qui laisse tourner un
-processus Node.
+Trois façons, selon l'usage.
 
-Avec [Render](https://render.com), gratuit, trois clics :
+### 1. En local — le mode de la soirée
 
-1. **New** → **Blueprint**
+`start.bat`, et le terminal affiche l'adresse du réseau (`http://192.168.x.x:8080`).
+Les 30 téléphones restent sur le Wi-Fi de la salle : pas d'internet, quelques
+millisecondes de latence, rien qui dépende du lycée. C'est le mode à utiliser le jour J.
+
+### 2. GitHub Codespaces — un lien public en un clic
+
+[![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/louskyfly/regie-lycee?quickstart=1)
+
+Une machine démarre dans le cloud, le serveur se lance tout seul, GitHub ouvre le port
+8080 en **public**. Le lien ressemble à `https://xxxxx-8080.app.github.dev` et fonctionne
+depuis n'importe quel téléphone, même en 4G. Compte une trentaine de secondes au démarrage.
+Le quota gratuit couvre largement une démonstration.
+
+### 3. Render — une URL fixe
+
+1. [render.com](https://render.com) → **New** → **Blueprint**
 2. choisir le dépôt `regie-lycee`
 3. **Deploy**
 
-`render.yaml` s'occupe du reste. L'adresse publique est détectée toute seule
-(`RENDER_EXTERNAL_URL`), donc le QR code pointe vers le bon domaine.
+`render.yaml` fait le reste. Le plan gratuit s'endort après 15 minutes sans visite.
 
-Le plan gratuit s'endort après 15 minutes sans visite : parfait pour montrer le projet,
-à éviter le soir de la fête. Ce jour-là, le Wi-Fi local reste la bonne réponse — c'est
-même tout l'intérêt.
+### Pourquoi pas GitHub Pages
+
+Ce n'est pas un site statique : c'est un serveur (état partagé, flux temps réel vers
+30 téléphones). Pages ne sait servir que des fichiers, il ne peut pas garder un processus
+vivant. Le dépôt contient le code ; l'adresse publique vient de Codespaces ou de Render.
+
+Quel que soit l'hébergeur, l'adresse du QR code est déduite de la requête (`Host`),
+donc elle est toujours juste — en local comme derrière un proxy.
 
 ## Limites connues
 
