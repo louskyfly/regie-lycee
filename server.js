@@ -15,10 +15,10 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const QR = require('./public/lib/qr');
+const QR = require('./docs/lib/qr');
 
 const ROOT = __dirname;
-const PUB = path.join(ROOT, 'public');
+const PUB = path.join(ROOT, 'docs');
 const PORT = Number(process.env.PORT) || 8080;
 const ROOM = (process.env.ROOM || 'LIVE').toUpperCase();
 const TOKEN = crypto.randomBytes(3).toString('hex');

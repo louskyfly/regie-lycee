@@ -1,4 +1,4 @@
-# La régie — 30 téléphones + un écran géant
+﻿# La régie — 30 téléphones + un écran géant
 
 **Le site : https://louskyfly.github.io/regie-lycee/**
 
@@ -47,7 +47,7 @@ Si personne ne l'a ouvert, les téléphones affichent « en attente ».
 
 ## Écrire une scène
 
-Un fichier dans `public/scenes/`, puis deux lignes dans `index.html` et dans `join.html` :
+Un fichier dans `docs/scenes/`, puis deux lignes dans `index.html` et dans `join.html` :
 
 ```html
 <script src="scenes/ma-scene.js"></script>
