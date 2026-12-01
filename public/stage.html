@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Régie — écran géant</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="stage-body">
+
+<div id="stage" class="stage"></div>
+<div id="dot" class="link-state"></div>
+
+<aside id="badge" class="badge" hidden>
+  <img src="/qr.svg" alt="QR code pour rejoindre">
+  <div>
+    <div id="badgeUrl"></div>
+    <div id="badgeCount"></div>
+  </div>
+</aside>
+
+<script type="module" src="/stage.js"></script>
+</body>
+</html>

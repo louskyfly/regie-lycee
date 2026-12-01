@@ -1,0 +1,10 @@
+{
+  "name": "regie-lycee",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Socle des expériences interactives : 30 téléphones + un écran géant.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

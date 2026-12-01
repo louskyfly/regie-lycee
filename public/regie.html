@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11141c">
+<title>Régie — console</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="regie">
+
+<header>
+  <div class="brand"><b>Régie</b> · salle <span id="room">…</span></div>
+  <div class="stat"><b id="count">0</b> téléphones</div>
+  <a id="stageLink" href="/" target="_blank" rel="noopener">Écran géant ↗</a>
+</header>
+
+<main>
+  <aside>
+    <div class="card">
+      <h3>Scène</h3>
+      <div id="scenes" class="tabs"></div>
+    </div>
+
+    <div class="card">
+      <h3>Réglages</h3>
+      <div id="controls"></div>
+    </div>
+
+    <div class="card">
+      <h3>Rejoindre</h3>
+      <div class="qr-box">
+        <img id="qr" src="/qr.svg" alt="QR code">
+        <div>
+          <div class="url" id="url">···</div>
+          <div class="url" style="margin-top:.4rem">Salle <b id="room2">···</b></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="card">
+      <h3>Téléphones <span id="online" style="color:var(--dim);font-weight:400"></span></h3>
+      <div id="phones" class="phones"><div class="empty">Personne pour l'instant.</div></div>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="/regie.js"></script>
+</body>
+</html>
